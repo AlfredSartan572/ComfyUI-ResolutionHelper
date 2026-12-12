@@ -93,6 +93,8 @@ const UPSTREAM_CONNECTIONS = {
 
     ResolutionFromDimensions: {
         pixelbudget: ["PixelBudgetSelector", "AspectRatioFromImage"],
+        width: ["ResolutionFromVideo"],
+        height: ["ResolutionFromVideo"],
     },
 
     ResolutionFromPixelBudget: {
@@ -106,6 +108,9 @@ const UPSTREAM_CONNECTIONS = {
 
     AspectRatioFromImage: {
         pixelbudget: ["PixelBudgetSelector", "AspectRatioFromImage"],
+    },
+
+    ResolutionFromVideo: {
     },
 };
 
@@ -190,6 +195,8 @@ app.registerExtension({
                     megapixels: message?.megapixels?.[0],
                     original_width: message?.original_width?.[0],
                     original_height: message?.original_height?.[0],
+                    width: message?.width?.[0],
+                    height: message?.height?.[0],
                 };
 
                 // Preserve the original image dimensions.
@@ -269,15 +276,26 @@ app.registerExtension({
                     const connectedNode = node.graph.getNodeById(
                         link.origin_id
                     );
-
                     if (!connectedNode) {
                         return undefined;
                     }
+                    console.log("Connected node:", connectedNode);
+                    console.log("Node type:", connectedNode.type);
+                    console.log("Widgets:", connectedNode.widgets);
+                    console.log("Properties:", connectedNode.properties);
+                    console.log("Inputs:", connectedNode.inputs);
+                    console.log("Outputs:", connectedNode.outputs);
 
                     // First: calculated values from Python.
-                    const calculatedValue =
-                        connectedNode._resolutionPreviewValues?.[name];
-
+                    let calculatedValue = connectedNode._resolutionPreviewValues?.[name];
+                    // ResolutionFromVideo stores dimensions as original_width
+                    // and original_height in its execution message.
+                    if (calculatedValue === undefined || calculatedValue === null) {                    
+                        const previewKey = { width: "original_width", height: "original_height", }[name];
+                        if (previewKey) {
+                            calculatedValue = connectedNode._resolutionPreviewValues?.[previewKey];
+                        }
+                    }						
                     if (calculatedValue !== undefined &&
                         calculatedValue !== null) {
                         return calculatedValue;
@@ -288,9 +306,13 @@ app.registerExtension({
                         connectedNode.widgets?.find(
                             widget => widget.name === name
                         );
-
                     if (connectedWidget) {
                         return connectedWidget.value;
+                    }
+
+                    // Third: try the first widget if the node has one.
+                    if (connectedNode.widgets?.length > 0) {
+                        return connectedNode.widgets[0].value;
                     }
 
                     // Connected input, but no value available yet.
@@ -387,8 +409,6 @@ app.registerExtension({
 
                     const budget = PIXEL_BUDGETS[get("pixelbudget")];
 
-                    //const inputWidth = node._resolutionPreviewValues?.original_width;
-                    //const inputHeight = node._resolutionPreviewValues?.original_height;
                     const input = node.inputs?.find(
                         input => input.name === "image"
                     );
@@ -410,8 +430,6 @@ app.registerExtension({
                     const inputHeight =
                         dimensions?.height ??
                         node._resolutionPreviewValues?.original_height;
-
-
 
                     if (
                         !budget ||
@@ -447,6 +465,26 @@ app.registerExtension({
 
                     width = roundDown(inputWidth, multiple);
                     height = roundDown(inputHeight, multiple);
+                }
+
+                // ResolutionFromVideo
+                else if (nodeData.name === "ResolutionFromVideo") {
+
+                    const inputWidth = Number(get("width"));
+                    const inputHeight = Number(get("height"));
+
+                    if (
+                        !Number.isFinite(inputWidth) ||
+                        !Number.isFinite(inputHeight) ||
+                        inputWidth <= 0 ||
+                        inputHeight <= 0
+                    ) {
+                        container.textContent = "resolution: -- × --";
+                        return;
+                    }
+
+                    width = inputWidth;
+                    height = inputHeight;
                 }
 
                 container.textContent =

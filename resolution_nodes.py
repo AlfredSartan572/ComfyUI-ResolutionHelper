@@ -508,11 +508,19 @@ Return the dimensions of a video using its metadata, without decoding all video 
             width = video_stream.width
             height = video_stream.height
 
-        return int(width), int(height)
-        
-        
-        
-        
+        return {
+            "ui": {
+                "resolution": [f"{width} × {height}"],
+                "original_width": [width],
+                "original_height": [height],
+            },
+            "result": (
+                width,
+                height,
+            )
+        }
+
+
 # ---------------------------------------------------------
 # ComfyUI node registration
 # ---------------------------------------------------------

@@ -1,7 +1,7 @@
 [project]
 name = "resolutionhelper"
 description = "Resolution Picker and Calculator"
-version = "1.0.12"
+version = "1.0.13"
 license = "MIT"
 dependencies = [] 
 
