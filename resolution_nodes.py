@@ -1,4 +1,5 @@
 import math
+import av
 
 ASPECT_RATIOS = {
     "16:3 (ThirdHeight)": (16, 3),
@@ -471,6 +472,48 @@ Return the Pixel Budget that was selected from the list.
 
 
 # ---------------------------------------------------------
+# Node 8
+# ---------------------------------------------------------
+
+class ResolutionFromVideo:
+    DESCRIPTION = """
+Return the dimensions of a video using its metadata, without decoding all video frames.
+"""
+    RETURN_TYPES = ("INT", "INT",)
+    RETURN_NAMES = ("width", "height",)
+    OUTPUT_TOOLTIPS = (
+        "Video width in pixels",
+        "Video height in pixels",
+    )
+    FUNCTION = "get_video_dimensions"
+    CATEGORY = "Resolution Tools"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "video": (
+                    "VIDEO",
+                ),
+            }
+        }
+
+    def get_video_dimensions(self, video):
+        source = video.get_stream_source()
+
+        with av.open(source, mode="r") as container:
+            video_stream = next( (s for s in container.streams if s.type == "video"), None)
+            if video_stream is None:
+                raise ValueError("No video stream found.")
+            width = video_stream.width
+            height = video_stream.height
+
+        return int(width), int(height)
+        
+        
+        
+        
+# ---------------------------------------------------------
 # ComfyUI node registration
 # ---------------------------------------------------------
 
@@ -482,6 +525,7 @@ NODE_CLASS_MAPPINGS = {
     "AspectRatioFromImage": AspectRatioFromImage,
     "AspectRatioSelector": AspectRatioSelector,
     "PixelBudgetSelector": PixelBudgetSelector,
+    "ResolutionFromVideo": ResolutionFromVideo,
 }
 
 
@@ -493,4 +537,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "AspectRatioFromImage": "Aspect Ratio from Image",
     "AspectRatioSelector": "Aspect Ratio Selector",
     "PixelBudgetSelector": "Pixel Budget Selector",
+    "ResolutionFromVideo": "Resolution from Video",
 }
