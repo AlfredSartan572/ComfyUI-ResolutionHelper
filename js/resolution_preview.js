@@ -23,6 +23,7 @@ const ASPECT_RATIOS = {
 
 const PIXEL_BUDGETS = {
     "240p": 240,
+    "320p": 320,
     "360p": 360,
     "416p": 416,
     "480p": 480,
@@ -56,6 +57,28 @@ const PIXEL_BUDGETS = {
 
 function roundDown(value, multiple) {
     return Math.floor(value / multiple) * multiple;
+}
+
+function getImageDimensions(sourceNode) {
+    if (!sourceNode) {
+        return undefined;
+    }
+
+    // Check browser-side image previews.
+    for (const image of sourceNode.imgs ?? []) {
+        if (
+            image?.complete &&
+            image.naturalWidth > 0 &&
+            image.naturalHeight > 0
+        ) {
+            return {
+                width: image.naturalWidth,
+                height: image.naturalHeight,
+            };
+        }
+    }
+
+    return undefined;
 }
 
 // ---------------------------------------------------------
@@ -364,8 +387,31 @@ app.registerExtension({
 
                     const budget = PIXEL_BUDGETS[get("pixelbudget")];
 
-                    const inputWidth = node._resolutionPreviewValues?.original_width;
-                    const inputHeight = node._resolutionPreviewValues?.original_height;
+                    //const inputWidth = node._resolutionPreviewValues?.original_width;
+                    //const inputHeight = node._resolutionPreviewValues?.original_height;
+                    const input = node.inputs?.find(
+                        input => input.name === "image"
+                    );
+
+                    const link = input?.link != null
+                        ? node.graph?.links?.[input.link]
+                        : null;
+
+                    const sourceNode = link
+                        ? node.graph?.getNodeById(link.origin_id)
+                        : null;
+
+                    const dimensions = getImageDimensions(sourceNode);
+
+                    const inputWidth =
+                        dimensions?.width ??
+                        node._resolutionPreviewValues?.original_width;
+
+                    const inputHeight =
+                        dimensions?.height ??
+                        node._resolutionPreviewValues?.original_height;
+
+
 
                     if (
                         !budget ||
@@ -463,7 +509,7 @@ app.registerExtension({
 
                     if (
                         !sourceNode ||
-                        sourceNode.type !== sourceNodeType
+                        !sourceNodeType.includes(sourceNode.type)
                     ) {
                         continue;
                     }

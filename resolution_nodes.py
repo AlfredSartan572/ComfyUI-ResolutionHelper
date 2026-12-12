@@ -23,6 +23,7 @@ ASPECT_RATIOS = {
 
 PIXEL_BUDGET_LIST = {
     "240p": 240,
+    "320p": 320,
     "360p": 360,
     "416p": 416,
     "480p": 480,      # SD
